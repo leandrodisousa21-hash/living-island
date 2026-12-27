@@ -1,0 +1,26 @@
+name: Gerar APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair projeto
+        run: unzip -q ilha_viva_corrigido.zip
+      - name: Compilar
+        run: |
+          docker run --rm -v "$PWD/ilha_viva_android:/proj" -w /proj barichello/godot-ci:4.3 bash -c '
+            set -o pipefail
+            mkdir -p build
+            godot --headless --import 2>&1 | tee import.log
+            godot --headless --export-debug Android build/IlhaViva.apk 2>&1 | tee export.log
+            ! grep -q "SCRIPT ERROR" import.log export.log
+            test -s build/IlhaViva.apk
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IlhaViva-apk
+          path: ilha_viva_android/build/IlhaViva.apk
